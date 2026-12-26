@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sannepally Kitchen's Odisha Family Dhaba — POS Billing</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="dhaba-art-bg" aria-hidden="true"></div>
+
+  <header>
+    <div class="brand">
+      <h1>Sannepally Kitchen's Odisha Family Dhaba</h1>
+      <p>POS Billing System &bull; <span id="itemCount">0</span> Menu Items (<span id="vegCount">0</span> Veg &bull; <span id="nonVegCount">0</span> Non-Veg &bull; <span id="eggCount">0</span> Egg)</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" type="button" onclick="openModal('manageModal')">Manage Menu</button>
+      <button class="btn" type="button" onclick="openModal('historyModal')">Sales History</button>
+      <button class="btn btn-primary" type="button" onclick="openAddItemModal()">+ Add Item</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section>
+      <div class="controls">
+        <input id="searchInput" class="search-input" type="text" placeholder="Search menu items..." oninput="renderMenu()" />
+        <div class="diet-filters">
+          <button class="diet-pill active" type="button" data-diet="all" onclick="setDiet('all')">All</button>
+          <button class="diet-pill" type="button" data-diet="veg" onclick="setDiet('veg')"><span class="dot veg"></span>Veg</button>
+          <button class="diet-pill" type="button" data-diet="nonveg" onclick="setDiet('nonveg')"><span class="dot nonveg"></span>Non-Veg</button>
+          <button class="diet-pill" type="button" data-diet="egg" onclick="setDiet('egg')"><span class="dot egg"></span>Egg</button>
+        </div>
+      </div>
+
+      <div id="categoryTabs" class="tabs"></div>
+      <div class="dhaba-divider"></div>
+      <div id="menuGrid" class="menu-grid"></div>
+    </section>
+
+    <aside class="bill-panel">
+      <div class="bill-header">
+        <h2>Current Bill</h2>
+        <button class="btn btn-danger btn-sm" type="button" onclick="clearCart()">Clear</button>
+      </div>
+
+      <div class="order-meta">
+        <div>
+          <label class="form-label" for="orderType">Order Type</label>
+          <select id="orderType">
+            <option value="Dine-In">Dine-In</option>
+            <option value="Takeaway">Takeaway</option>
+            <option value="Delivery">Delivery</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="tableRef">Table / Ref</label>
+          <input id="tableRef" type="text" placeholder="Table 1 / Walk-In" />
+        </div>
+      </div>
+
+      <div id="cartList" class="cart-list">
+        <div class="cart-empty">Tap any menu item to add to bill</div>
+      </div>
+
+      <div class="toggle-row">
+        <span>Apply 5% GST (2.5% CGST + 2.5% SGST)</span>
+        <label class="switch">
+          <input id="gstToggle" type="checkbox" checked onchange="renderCart()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="totals">
+        <div class="totals-row">
+          <span>Subtotal</span>
+          <span id="subtotalVal">&#8377;0.00</span>
+        </div>
+        <div id="cgstRow" class="totals-row">
+          <span>CGST (2.5%)</span>
+          <span id="cgstVal">&#8377;0.00</span>
+        </div>
+        <div id="sgstRow" class="totals-row">
+          <span>SGST (2.5%)</span>
+          <span id="sgstVal">&#8377;0.00</span>
+        </div>
+        <div class="totals-row grand">
+          <span>Grand Total</span>
+          <span id="grandTotalVal">&#8377;0.00</span>
+        </div>
+      </div>
+
+      <div>
+        <span class="form-label">Payment Method</span>
+        <div class="pay-methods">
+          <button class="pay-btn active" type="button" data-method="Cash" onclick="setPayment('Cash')">Cash</button>
+          <button class="pay-btn" type="button" data-method="UPI" onclick="setPayment('UPI')">UPI</button>
+          <button class="pay-btn" type="button" data-method="Card" onclick="setPayment('Card')">Card</button>
+        </div>
+      </div>
+
+      <div id="payExtra" class="pay-extra"></div>
+
+      <button class="btn btn-primary" type="button" onclick="completeBill()">Complete Bill &amp; Print Thermal Receipt</button>
+    </aside>
+  </main>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="itemFormModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="itemFormTitle">Add New Menu Item</h3>
+      <input id="editItemId" type="hidden" />
+      <div>
+        <label class="form-label" for="formItemName">Item Name</label>
+        <input id="formItemName" type="text" placeholder="e.g. Chicken Curry" />
+      </div>
+      <div>
+        <label class="form-label" for="formItemCat">Category</label>
+        <select id="formItemCat">
+          <option value="Non Veg Items">Non Veg Items</option>
+          <option value="Chicken Snacks">Chicken Snacks</option>
+          <option value="Veg Curry Items">Veg Curry Items</option>
+          <option value="Veg Snacks">Veg Snacks</option>
+          <option value="Rice Items">Rice Items</option>
+          <option value="Egg Curry Items">Egg Curry Items</option>
+          <option value="Egg Snacks">Egg Snacks</option>
+          <option value="Others">Others</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="formItemPrice">Price (INR &#8377;)</label>
+        <input id="formItemPrice" type="number" min="1" step="0.5" placeholder="e.g. 200" />
+      </div>
+      <div>
+        <label class="form-label" for="formItemType">Type</label>
+        <select id="formItemType">
+          <option value="veg">Veg</option>
+          <option value="nonveg">Non-Veg</option>
+          <option value="egg">Egg</option>
+        </select>
+      </div>
+      <div class="header-actions" style="justify-content: flex-end;">
+        <button class="btn" type="button" onclick="closeModal('itemFormModal')">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="saveItemForm()">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Menu Modal (Add / Edit / Delete) -->
+  <div id="manageModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <div class="bill-header">
+        <h3>Manage Menu</h3>
+        <div class="header-actions">
+          <button class="btn btn-danger btn-sm" type="button" onclick="resetDefaultMenu()">Reset Defaults</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="openAddItemModal()">+ Add Item</button>
+        </div>
+      </div>
+      <input id="manageSearch" type="text" placeholder="Filter menu items..." oninput="renderManageList()" />
+      <div id="manageList" class="manage-list"></div>
+      <div class="header-actions" style="justify-content: flex-end;">
+        <button class="btn btn-primary" type="button" onclick="closeModal('manageModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thermal Receipt Modal -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="bill-header">
+        <h3>Thermal Receipt Preview</h3>
+        <div class="header-actions">
+          <button class="btn btn-sm" type="button" onclick="setThermalWidth('80mm')">80mm</button>
+          <button class="btn btn-sm" type="button" onclick="setThermalWidth('58mm')">58mm</button>
+        </div>
+      </div>
+      <div id="receiptPrint" class="receipt"></div>
+      <div class="header-actions" style="justify-content: flex-end;">
+        <button class="btn" type="button" onclick="closeModal('receiptModal')">Close</button>
+        <button class="btn btn-primary" type="button" onclick="window.print()">Print Thermal Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sales History Modal -->
+  <div id="historyModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <div class="bill-header">
+        <h3>Sales History</h3>
+        <button class="btn btn-danger btn-sm" type="button" onclick="clearHistory()">Clear</button>
+      </div>
+      <p id="historySummary" class="form-label"></p>
+      <div id="historyList" class="manage-list"></div>
+      <div class="header-actions" style="justify-content: flex-end;">
+        <button class="btn" type="button" onclick="closeModal('historyModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
